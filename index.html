@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Conectando con Spotify…</title>
+<style>
+  body{background:#000;color:#fff;font-family:system-ui,sans-serif;display:flex;
+    align-items:center;justify-content:center;height:100vh;margin:0;text-align:center}
+  .box{max-width:320px;padding:24px}
+  .dot{width:10px;height:10px;border-radius:50%;background:#1DB954;margin:0 auto 16px;
+    animation:pulse 1.2s ease-in-out infinite}
+  @keyframes pulse{50%{opacity:.3;transform:scale(.7)}}
+  p{color:#b3b3b3;font-size:13px;line-height:1.6}
+  .err{color:#f0616d}
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="dot" id="dot"></div>
+  <p id="msg">Conectando con tu companion…<br>Esta ventana se cierra sola.</p>
+</div>
+<script>
+  // This page's only job: grab what Spotify sent back, hand it to the AETHER
+  // window that opened this popup, then close. Nothing here is stored or logged.
+  var params = new URLSearchParams(window.location.search);
+  var code = params.get('code');
+  var state = params.get('state');
+  var error = params.get('error');
+
+  function report(status){
+    document.getElementById('msg').textContent = status;
+  }
+
+  if(window.opener){
+    if(error){
+      window.opener.postMessage({ type: 'spotify-auth-error', error: error }, '*');
+      report('Spotify no autorizó el acceso. Puedes cerrar esta ventana.');
+      document.getElementById('dot').className='err';
+    } else if(code){
+      window.opener.postMessage({ type: 'spotify-auth-success', code: code, state: state }, '*');
+      report('Listo — volviendo a tu companion…');
+      setTimeout(function(){ window.close(); }, 600);
+    } else {
+      report('No se recibió una respuesta válida de Spotify.');
+    }
+  } else {
+    report('Esta página solo funciona cuando la abre tu companion — puedes cerrarla.');
+  }
+</script>
+</body>
+</html>
